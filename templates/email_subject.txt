@@ -1,0 +1,1 @@
+Application for {job_title} – {candidate_name}

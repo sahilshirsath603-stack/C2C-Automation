@@ -1,0 +1,13 @@
+Dear {recruiter_name},
+
+I am interested in the {job_title} position{company_phrase} in {location}.
+
+I have {experience} years of experience. {skill_sentence}
+
+Please find my resume attached for your consideration.
+
+I look forward to hearing from you.
+
+Best regards,
+{candidate_name}
+{candidate_email}
