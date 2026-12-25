@@ -1,53 +1,144 @@
-# C2C Recruitment Automation
+# C2C Recruitment Automation System
 
-A Python application for reviewing US contract jobs, preparing tailored applications and tracking recruiter replies. The default configuration uses fictional data and keeps live email disabled.
+An end-to-end Python recruitment and cold-outreach automation pipeline for US-based Corp-to-Corp (C2C) contract opportunities, featuring a Rich terminal interface and a self-contained dark-navy SaaS analytics dashboard.
 
-## Try the offline demo
+**Author:** Sahil
 
-Use Python 3.11 or later. In Windows PowerShell run
+---
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
-.\.venv\Scripts\python.exe main.py --run-pipeline
-Start-Process .\reports\latest_report.html
+## Project Overview
+
+The C2C Recruitment Automation System streamlines recruiter discovery, job post filtering, AI-assisted resume tailoring, personalized Gmail outreach, threaded follow-ups, IMAP reply detection, and interactive HTML analytics reporting—all with strict safety controls (`TEST_MODE=true`, `LIVE_EMAIL_ENABLED=false` by default) and privacy masking for demonstrations.
+
+---
+
+## Seven Core Recruitment Features
+
+1. **Candidate & Resume Management** (`candidate_manager.py`, `resume_manager.py`)
+   - Atomic JSON persistence (`data/candidates.json`) for multi-candidate CRUD, active selection, and demo safeguards.
+   - DOCX/PDF resume validation, metadata inspection, and fictional sample resume generation.
+2. **Search Configuration & Assisted LinkedIn Discovery** (`search_config.py`, `linkedin_login.py`, `browser_posts.py`)
+   - Three selectable search modes (**Broad**, **Recommended**, **Strict**), URL-encoded single-tab browser launch, and approved feed/HTML/file import (`job_importer.py`).
+3. **10-Rule Job Filtering & Recruiter Extraction** (`linkedin_scraper.py`, `recruiter_extractor.py`)
+   - Role matching, positive/negative keyword filtering, US location validation, 24-hour UTC freshness, C2C eligibility (accepting `C2C / W2` while rejecting `W2 only` / `Full-time only` / bench sales / hotlists), duplicate detection, and CSV/Excel (`.xlsx`) export.
+4. **AI Resume Customization** (`resume_customizer.py`, `lock_util.py`)
+   - Style-preserving DOCX tailoring using Gemini / Groq / OpenRouter with Word COM locking (`docx2pdf`) for PDF compilation.
+5. **Personalized Gmail Outreach & Offline Previews** (`gmail_sender.py`)
+   - Editable subject, plain-text, and HTML templates with genuine-skill matching, offline `.eml` generation with attachments, controlled single-recipient SMTP testing (`SEND TEST` confirmation), and daily sending limits.
+6. **Threaded Follow-Up Automation** (`followup_sender.py`)
+   - Identifies unanswered outreach after `FOLLOWUP_DAYS` and sends threaded follow-ups using `In-Reply-To` and `References` headers.
+7. **IMAP Reply Detection & SaaS Analytics Dashboard** (`imap_reply_detector.py`, `analytics.py`, `dashboard_builder.py`, `outreach_dashboard.py`)
+   - Scans Gmail INBOX via IMAP SSL to mark replied threads and generates a standalone offline dark-navy HTML dashboard (`reports/latest_report.html`).
+
+---
+
+## Technology Stack
+
+- **Language:** Python 3.11+
+- **Terminal UI:** `rich`
+- **Data & Exports:** `pandas`, `openpyxl`, `csv`, `json`
+- **Document Processing:** `python-docx`, `docx2pdf`, `lxml`
+- **Browser & Web:** `playwright`, `requests`
+- **Validation & Security:** `email-validator`, `python-dotenv`, `keyring`
+- **Email & Protocols:** Python standard library `smtplib`, `imaplib`, `email`
+- **Testing:** `pytest`
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Rich CLI / main.py] --> B[Candidate & Search Config]
+    A --> C[Data Sources: Demo / Import / Browser / Feed]
+    C --> D[Job Filter Engine\nlinkedin_scraper.py]
+    D --> E[Recruiter Extractor\nrecruiter_extractor.py]
+    E --> F[(recruiters.csv)]
+    E --> G[AI Resume Customizer\nresume_customizer.py]
+    G --> H[Gmail Sender\ngmail_sender.py]
+    H --> I[(email_sent_history.csv)]
+    I --> J[Follow-up Sender\nfollowup_sender.py]
+    I --> K[IMAP Reply Detector\nimap_reply_detector.py]
+    F --> L[SaaS Dashboard Builder\ndashboard_builder.py]
+    I --> L
+    L --> M[reports/latest_report.html]
 ```
 
-Run the copy command only on first setup. The sample posts are in `data/sample_posts.json`. No Gmail or Gemini credentials are needed for the offline demo.
+---
 
-## Interactive workflow
+## Installation Instructions
 
-Start with `.\.venv\Scripts\python.exe main.py`.
+1. **Prerequisites**
+   - Python **3.11** or newer
+   - Windows (required for Microsoft Word COM `docx2pdf` conversion)
 
-| Option | Task |
-| --- | --- |
-| 1 | Open a role-based search and paste job posts |
-| 2 | Check US location, age, role, C2C restrictions and recruiter advertisements |
-| 3 | Tailor a resume copy using matched skills and optional Gemini suggestions |
-| 4 | Review personalized email drafts and resume attachments |
-| 5 | Review threaded follow-ups for unanswered applications |
-| 6 | Match Gmail reply headers to recorded messages |
-| 7 | Explore the local dashboard and exports |
-| 8 | Import saved search results and run the connected workflow |
+2. **Clone and set up virtual environment**
+   ```powershell
+   git clone <repository-url>
+   cd C2C-Automation
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
 
-Option 8 supports saved LinkedIn HTML pages. The normal browser path requires saving the results manually. The optional Playwright path depends on the browser, sign-in and page layout. Only process posts you have permission to use. Relative timestamps reflect the saved page, so use fresh results.
+3. *(Optional)* Install Playwright browser binaries:
+   ```powershell
+   .\.venv\Scripts\playwright.exe install chromium
+   ```
 
-## Optional integrations
+---
 
-- Keep credentials in a local `.env`. Keep `TEST_MODE=true` and `LIVE_EMAIL_ENABLED=false` while evaluating the project.
-- For Gmail testing, configure your address, an app password and the same address as the test recipient. Test messages are excluded from recruiter reply rates.
-- To enable Gemini, set `C2C_RESUME_MODE=gemini`, `GEMINI_API_KEY` and `C2C_GEMINI_MODEL`. Resume and job excerpts may be sent to Google. Use authorized data and review suggested changes for accuracy.
-- Word-based PDF export requires Microsoft Word on Windows and `C2C_EXPORT_PDF=true`. Keep the original resume available.
-- Follow-ups require a review step. SMTP acceptance does not confirm inbox delivery.
+## Environment Configuration
 
-Generated dashboards, contact lists, email history and resumes can contain personal data. Keep them local.
+1. Copy `.env.example` to `.env`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+2. Configure variables in `.env` (never commit `.env` to Git):
+   - `GMAIL_ADDRESS` / `GMAIL_APP_PASSWORD` — Gmail address and 2FA App Password
+   - `SMTP_HOST` / `SMTP_PORT` — Defaults to `smtp.gmail.com:587`
+   - `TEST_RECIPIENT_EMAIL` — Target inbox for controlled `[TEST]` emails
+   - `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` — Optional AI provider keys
+   - `TEST_MODE=true`, `LIVE_EMAIL_ENABLED=false`, `DAILY_EMAIL_LIMIT=10`, `FOLLOWUP_DAYS=3`
+   - `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LINKEDIN_REDIRECT_URI`, `LINKEDIN_AUTH_ENABLED`, `LINKEDIN_DATA_MODE`
 
-## Verification
+---
+
+## Application Usage
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q
+# Launch interactive Rich CLI
+.\.venv\Scripts\python.exe main.py
+
+# Run system diagnostics
 .\.venv\Scripts\python.exe main.py --diagnostics
+
+# Run offline end-to-end pipeline
+.\.venv\Scripts\python.exe main.py --run-pipeline
 ```
 
-Tests use fictional fixtures and simulated external services. They do not establish live LinkedIn availability or email delivery.
+---
+
+## Dashboard Features
+
+Generated automatically at `reports/latest_report.html` (works 100% offline with embedded CSS/JS/SVG):
+- **10 Sidebar Sections:** Overview, LinkedIn Job Posts, Eligible Jobs, Rejected Jobs, Recruiter Contacts, AI Customized Resumes, Email Outreach, Follow-ups, Gmail Replies, and Analytics Reports.
+- **5 Interactive Charts:** Filtering funnel, Accepted vs. Rejected donut, Outreach activity, Rejection reasons, and Top requested technical skills.
+- **Search, Filter, Sort & Pagination:** Expandable job descriptions, exact rejection reasons, and resume side-by-side comparison modal.
+- **Privacy & Exports:** 1-click contact masking toggle (`Mask Contacts: ON/OFF`), CSV/Excel exports, `.eml` downloads, and Print/Save as PDF.
+
+---
+
+## Testing Instructions
+
+```powershell
+# Run full automated test suite
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+---
+
+## Current Limitations and Future Improvements
+
+- **LinkedIn API Access:** Standard OpenID Connect scopes authenticate identity only and do not grant LinkedIn post-search API access; live collection relies on authorized feeds, imported files, or user-assisted browser workflows.
+- **Windows Dependency:** `docx2pdf` relies on Microsoft Word COM automation on Windows; cross-platform LibreOffice fallback is a planned enhancement.
+- **Offline Dashboard Exports:** Browser-side CSV downloads use client-side Blobs, while `.xlsx` exports are generated alongside the report.

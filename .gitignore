@@ -30,3 +30,5 @@ __pycache__/
 *.sending
 *.pem
 *.key
+session.json
+*.lock
